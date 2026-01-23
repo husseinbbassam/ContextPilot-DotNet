@@ -1,0 +1,6 @@
+@ContextPilot.API_HostAddress = http://localhost:5111
+
+GET {{ContextPilot.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

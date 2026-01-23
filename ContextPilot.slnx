@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ContextPilot.API/ContextPilot.API.csproj" />
+    <Project Path="src/ContextPilot.Core/ContextPilot.Core.csproj" />
+    <Project Path="src/ContextPilot.Infrastructure/ContextPilot.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ContextPilot.Tests/ContextPilot.Tests.csproj" />
+  </Folder>
+</Solution>
