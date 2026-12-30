@@ -9,8 +9,8 @@ to an outside service.
 Every question is sent to the model together with the text of all documents and the last messages of the conversation.
 There is no search step and no vector database, so it suits a few pages of text, not a large collection.
 
-> **Not yet tested with a real model.** The API was run against a stand-in for Ollama's chat API, and the automated tests
-> replace the model. How good the answers are has not been checked.
+The API has been tested by hand with a real model through Ollama. The automated tests replace the model, so they do not
+check how good the answers are.
 
 ## Run it
 
