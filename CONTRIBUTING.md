@@ -196,7 +196,7 @@ When updating documentation:
 - Include code examples where appropriate
 - Update README.md for major features
 - Add comments to complex code
-- Update DEVELOPMENT.md for architectural changes
+- Update README.md for architectural changes
 
 ## Testing Standards
 
@@ -250,7 +250,7 @@ public async Task ProcessMessage_WithInvalidInput_ThrowsArgumentException(string
 
 - **Issues**: Search existing issues or create a new one
 - **Discussions**: Use GitHub Discussions for questions
-- **Documentation**: Check README.md and DEVELOPMENT.md
+- **Documentation**: Check README.md
 - **Contact**: Reach out to maintainers
 
 ## Recognition
