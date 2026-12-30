@@ -1,26 +1,27 @@
+using Serilog.Context;
+
 namespace ContextPilot.API.Middleware;
 
 /// <summary>
-/// Middleware to add correlation IDs to requests
+/// Adds an ID to every log line of a request and to its response. Uses the ID of the caller if there is a valid one
 /// </summary>
-public class CorrelationIdMiddleware
+public class CorrelationIdMiddleware(RequestDelegate next)
 {
-    private readonly RequestDelegate _next;
     private const string CorrelationIdHeader = "X-Correlation-ID";
-
-    public CorrelationIdMiddleware(RequestDelegate next)
-    {
-        _next = next ?? throw new ArgumentNullException(nameof(next));
-    }
 
     public async Task InvokeAsync(HttpContext context)
     {
-        var correlationId = context.Request.Headers[CorrelationIdHeader].FirstOrDefault()
-            ?? Guid.NewGuid().ToString();
+        var correlationId = context.Request.Headers[CorrelationIdHeader].ToString();
+        if (correlationId.Length is 0 or > 64 || !correlationId.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+        {
+            correlationId = Guid.NewGuid().ToString();
+        }
 
-        context.Items["CorrelationId"] = correlationId;
         context.Response.Headers[CorrelationIdHeader] = correlationId;
 
-        await _next(context);
+        using (LogContext.PushProperty("CorrelationId", correlationId))
+        {
+            await next(context);
+        }
     }
 }

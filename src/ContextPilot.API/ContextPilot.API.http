@@ -1,6 +1,22 @@
-@ContextPilot.API_HostAddress = http://localhost:5111
+@host = http://localhost:5111
 
-GET {{ContextPilot.API_HostAddress}}/weatherforecast/
-Accept: application/json
+### Ask a question
+POST {{host}}/api/chat
+Content-Type: application/json
 
-###
+{
+  "conversationId": "demo",
+  "message": "May I use the service for commercial purposes?"
+}
+
+### Ask a follow-up question
+POST {{host}}/api/chat
+Content-Type: application/json
+
+{
+  "conversationId": "demo",
+  "message": "Which section says that?"
+}
+
+### Read the conversation
+GET {{host}}/api/chat/demo

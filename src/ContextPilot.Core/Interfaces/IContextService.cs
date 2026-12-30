@@ -24,10 +24,7 @@ public interface IContextService
     Task AddMessageAsync(string conversationId, ChatMessage message, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the full context for a conversation including system messages
+    /// Returns a conversation, or null if it does not exist
     /// </summary>
-    /// <param name="conversationId">The conversation identifier</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>The complete conversation context</returns>
-    Task<ConversationContext> GetFullContextAsync(string conversationId, CancellationToken cancellationToken = default);
+    ConversationContext? FindContext(string conversationId);
 }

@@ -160,6 +160,21 @@ public class FileSystemContextProcessorTests
     }
 
     [Fact]
+    public async Task BuildContextStringAsync_LeavesOutDocuments_ThatDoNotFit()
+    {
+        _contextOptions.MaxTotalCharacters = 200;
+        var processor = new FileSystemContextProcessor(_optionsMock.Object, _loggerMock.Object);
+
+        var result = await processor.BuildContextStringAsync(
+        [
+            new ContextDocument { FilePath = "long.md", Content = new string('x', 300) },
+            new ContextDocument { FilePath = "short.md", Content = "Short content" }
+        ]);
+
+        result.Should().NotContain("long.md").And.Contain("Short content");
+    }
+
+    [Fact]
     public async Task LoadContextDocumentsAsync_WithCancellation_ThrowsOperationCanceledException()
     {
         // Arrange
