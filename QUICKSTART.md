@@ -1,3 +1,7 @@
+> **Historical note.** This file was written for the first version of the project (January 2026), which had no
+> language model. Large parts are out of date and the examples were not checked again. Start with the
+> [README](README.md).
+
 # Quick Start Guide
 
 Get ContextPilot running in 5 minutes!
@@ -68,12 +72,12 @@ The API will start at: `https://localhost:5001` (or `http://localhost:5000`)
 curl http://localhost:5000/health
 
 # Send a chat message
-curl -X POST http://localhost:5000/api/CopilotExtension/chat \
+curl -X POST http://localhost:5000/api/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "What are your main features?"}'
 
 # Get conversation history
-curl http://localhost:5000/api/CopilotExtension/conversation/YOUR_CONVERSATION_ID
+curl http://localhost:5000/api/chat/YOUR_CONVERSATION_ID
 ```
 
 ### Using Swagger UI:
@@ -97,7 +101,7 @@ Edit `src/ContextPilot.API/appsettings.json`:
     "MaxFileSizeBytes": 5242880,             // 5 MB max file size
     "RecursiveSearch": true                  // Search subdirectories
   },
-  "CopilotAgent": {
+  "Agent": {
     "AgentName": "My Custom Agent",          // Your agent name
     "AgentDescription": "A helpful assistant", // Agent description
     "MaxConversationHistory": 10,            // Messages to keep
@@ -111,7 +115,7 @@ Edit `src/ContextPilot.API/appsettings.json`:
 
 **Request:**
 ```json
-POST /api/CopilotExtension/chat
+POST /api/chat
 {
   "message": "What can you help me with?"
 }
@@ -129,7 +133,7 @@ POST /api/CopilotExtension/chat
 
 **Follow-up:**
 ```json
-POST /api/CopilotExtension/chat
+POST /api/chat
 {
   "conversationId": "abc-123",
   "message": "Tell me more about feature X"
@@ -184,7 +188,6 @@ See `DEVELOPMENT.md` for instructions on adding authentication.
 1. **Read the full documentation**: Check out `README.md` for detailed information
 2. **Explore the architecture**: See `DEVELOPMENT.md` for architecture details
 3. **Contribute**: Read `CONTRIBUTING.md` to contribute to the project
-4. **Integrate Copilot SDK**: Follow the guide in `DEVELOPMENT.md`
 5. **Deploy**: Docker, Azure, or Kubernetes deployment guides available
 
 ## Troubleshooting
@@ -221,7 +224,6 @@ dotnet test
 Now that you have ContextPilot running:
 1. Replace the example context with your own documentation
 2. Test the API with your content
-3. Integrate with GitHub Copilot SDK (see DEVELOPMENT.md)
 4. Deploy to production
 5. Build amazing context-aware agents!
 

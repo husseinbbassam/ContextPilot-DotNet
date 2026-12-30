@@ -1,9 +1,12 @@
+> **Historical note.** This file was written for the first version of the project (January 2026), which had no
+> language model. Large parts are out of date and the examples were not checked again. Start with the
+> [README](README.md).
+
 # ContextPilot Development Guide
 
 ## Table of Contents
 1. [Architecture Overview](#architecture-overview)
 2. [Extending the Solution](#extending-the-solution)
-3. [Adding GitHub Copilot SDK Integration](#adding-github-copilot-sdk-integration)
 4. [Deployment Guide](#deployment-guide)
 5. [Best Practices](#best-practices)
 
@@ -31,7 +34,7 @@
 - **Contains**: Controllers, Middleware, Startup configuration
 - **Dependencies**: Core, Infrastructure, ASP.NET Core
 - **Key Components**:
-  - `CopilotExtensionController`: Main API endpoints
+  - `ChatController`: Main API endpoints
   - `GlobalExceptionHandlingMiddleware`: Error handling
   - `CorrelationIdMiddleware`: Request tracking
 
@@ -128,144 +131,6 @@ public class CustomContentFilter : IContentFilter
         // Your custom logic
         return await Task.FromResult(true);
     }
-}
-```
-
-## Adding GitHub Copilot SDK Integration
-
-### Step 1: Install GitHub Copilot SDK
-```bash
-dotnet add src/ContextPilot.API/ContextPilot.API.csproj package GitHub.Copilot.SDK
-```
-
-### Step 2: Create Copilot Agent Handler
-
-Create `CopilotAgentHandler.cs`:
-
-```csharp
-using GitHub.Copilot.SDK;
-using ContextPilot.Core.Interfaces;
-using ContextPilot.Core.Models;
-
-namespace ContextPilot.Infrastructure.Copilot;
-
-public class CopilotAgentHandler : ICopilotAgentHandler
-{
-    private readonly IContextService _contextService;
-    private readonly IContentFilter _contentFilter;
-    private readonly ILogger<CopilotAgentHandler> _logger;
-
-    public CopilotAgentHandler(
-        IContextService contextService,
-        IContentFilter contentFilter,
-        ILogger<CopilotAgentHandler> logger)
-    {
-        _contextService = contextService;
-        _contentFilter = contentFilter;
-        _logger = logger;
-    }
-
-    public async Task<CopilotResponse> HandleRequestAsync(
-        CopilotRequest request,
-        CancellationToken cancellationToken)
-    {
-        var conversationId = request.ConversationId ?? Guid.NewGuid().ToString();
-        
-        // Get conversation context
-        var context = await _contextService.GetOrCreateContextAsync(
-            conversationId, 
-            cancellationToken);
-
-        // Build messages for LLM
-        var messages = new List<CopilotMessage>
-        {
-            new CopilotMessage 
-            { 
-                Role = "system", 
-                Content = context.SystemContext 
-            }
-        };
-
-        messages.AddRange(context.Messages.Select(m => new CopilotMessage
-        {
-            Role = m.Role,
-            Content = m.Content
-        }));
-
-        messages.Add(new CopilotMessage
-        {
-            Role = "user",
-            Content = request.Message
-        });
-
-        // Call Copilot LLM (implementation depends on SDK)
-        var llmResponse = await CallCopilotLLMAsync(messages, cancellationToken);
-
-        // Apply content filtering
-        var filteredResponse = await _contentFilter.FilterResponseAsync(
-            new AgentResponse { Content = llmResponse },
-            cancellationToken);
-
-        // Save to conversation
-        await _contextService.AddMessageAsync(
-            conversationId,
-            new ChatMessage 
-            { 
-                Role = "user", 
-                Content = request.Message 
-            },
-            cancellationToken);
-
-        await _contextService.AddMessageAsync(
-            conversationId,
-            new ChatMessage 
-            { 
-                Role = "assistant", 
-                Content = filteredResponse.Content 
-            },
-            cancellationToken);
-
-        return new CopilotResponse
-        {
-            ConversationId = conversationId,
-            Message = filteredResponse.Content,
-            IsFiltered = filteredResponse.IsFiltered
-        };
-    }
-
-    private async Task<string> CallCopilotLLMAsync(
-        List<CopilotMessage> messages,
-        CancellationToken cancellationToken)
-    {
-        // Implement actual SDK call here
-        // This is a placeholder
-        await Task.CompletedTask;
-        return "Response from Copilot LLM";
-    }
-}
-```
-
-### Step 3: Register the Handler
-
-In `Program.cs`:
-```csharp
-builder.Services.AddSingleton<ICopilotAgentHandler, CopilotAgentHandler>();
-```
-
-### Step 4: Add Copilot Endpoint
-
-Create a new controller or add to existing:
-```csharp
-[HttpPost("copilot")]
-public async Task<IActionResult> ProcessCopilotRequestAsync(
-    [FromBody] CopilotRequest request,
-    CancellationToken cancellationToken)
-{
-    var handler = HttpContext.RequestServices
-        .GetRequiredService<ICopilotAgentHandler>();
-    
-    var response = await handler.HandleRequestAsync(request, cancellationToken);
-    return Ok(response);
 }
 ```
 
@@ -426,5 +291,4 @@ var circuitBreakerPolicy = Policy
 
 - [ASP.NET Core Documentation](https://docs.microsoft.com/aspnet/core)
 - [Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
-- [GitHub Copilot SDK](https://github.com/features/copilot)
 - [Serilog Best Practices](https://github.com/serilog/serilog/wiki/Best-Practices)
