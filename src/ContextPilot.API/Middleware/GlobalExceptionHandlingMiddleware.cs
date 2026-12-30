@@ -1,55 +1,34 @@
-using System.Net;
-using System.Text.Json;
+using ContextPilot.Core.Interfaces;
 
 namespace ContextPilot.API.Middleware;
 
 /// <summary>
-/// Global exception handling middleware
+/// Turns exceptions into responses, without giving internal details to the caller
 /// </summary>
-public class GlobalExceptionHandlingMiddleware
+public class GlobalExceptionHandlingMiddleware(RequestDelegate next, ILogger<GlobalExceptionHandlingMiddleware> logger)
 {
-    private readonly RequestDelegate _next;
-    private readonly ILogger<GlobalExceptionHandlingMiddleware> _logger;
-
-    public GlobalExceptionHandlingMiddleware(
-        RequestDelegate next,
-        ILogger<GlobalExceptionHandlingMiddleware> logger)
-    {
-        _next = next ?? throw new ArgumentNullException(nameof(next));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    }
-
     public async Task InvokeAsync(HttpContext context)
     {
         try
         {
-            await _next(context);
+            await next(context);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
-            _logger.LogInformation("Request was cancelled");
-            context.Response.StatusCode = 499; // Client Closed Request
+            logger.LogInformation("The caller cancelled the request");
         }
-        catch (Exception ex)
+        catch (ChatModelException exception)
         {
-            _logger.LogError(ex, "An unhandled exception occurred");
-            await HandleExceptionAsync(context, ex);
+            logger.LogError(exception, "The model gave no answer");
+            await WriteAsync(context, StatusCodes.Status503ServiceUnavailable, exception.Message);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Unhandled exception");
+            await WriteAsync(context, StatusCodes.Status500InternalServerError, "An unexpected error occurred.");
         }
     }
 
-    private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
-    {
-        context.Response.ContentType = "application/json";
-        context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-
-        var response = new
-        {
-            error = "An error occurred processing your request",
-            details = exception.Message,
-            traceId = context.TraceIdentifier
-        };
-
-        var json = JsonSerializer.Serialize(response);
-        await context.Response.WriteAsync(json);
-    }
+    private static Task WriteAsync(HttpContext context, int status, string detail) =>
+        Results.Problem(detail, statusCode: status).ExecuteAsync(context);
 }

@@ -42,6 +42,7 @@ public class FileSystemContextProcessor : IContextProcessor
 
         var files = Directory.GetFiles(contextPath, "*.*", searchOption)
             .Where(f => _options.SupportedExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
+            .Order(StringComparer.Ordinal)
             .ToList();
 
         _logger.LogInformation("Found {FileCount} context files", files.Count);
@@ -74,7 +75,7 @@ public class FileSystemContextProcessor : IContextProcessor
 
                 _logger.LogDebug("Loaded document: {FilePath}", relativePath);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 _logger.LogError(ex, "Error loading file: {FilePath}", filePath);
             }
@@ -91,11 +92,18 @@ public class FileSystemContextProcessor : IContextProcessor
         var contextBuilder = new System.Text.StringBuilder();
         contextBuilder.AppendLine("# Context Information");
         contextBuilder.AppendLine();
-        contextBuilder.AppendLine("The following documents represent the knowledge base for this conversation:");
-        contextBuilder.AppendLine();
 
         foreach (var doc in documents)
         {
+            // Ollama cuts off a prompt that is too long without an error, so leave out whole documents and say it
+            if (contextBuilder.Length + doc.Content.Length > _options.MaxTotalCharacters)
+            {
+                _logger.LogWarning(
+                    "{FilePath} is left out, because the documents are longer than {Limit} characters together",
+                    doc.FilePath, _options.MaxTotalCharacters);
+                continue;
+            }
+
             contextBuilder.AppendLine($"## Document: {doc.FilePath}");
             contextBuilder.AppendLine();
             contextBuilder.AppendLine(doc.Content);

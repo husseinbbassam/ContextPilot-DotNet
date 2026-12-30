@@ -171,7 +171,6 @@ Describe the tests you ran and how to reproduce them
 ## Areas for Contribution
 
 ### High Priority
-- GitHub Copilot SDK integration
 - Vector database support for semantic search
 - Advanced content filtering
 - Performance optimizations

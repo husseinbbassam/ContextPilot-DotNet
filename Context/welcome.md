@@ -1,36 +1,17 @@
-# Welcome to ContextPilot
+# About ContextPilot
 
-This is a sample context document that demonstrates how to use ContextPilot for your own documentation.
+This is a sample document. Replace the files in the `Context` folder with your own `.md` and `.txt` files.
 
 ## What is ContextPilot?
 
-ContextPilot is a "Bring Your Own Context" (BYOC) agent for GitHub Copilot. It allows you to:
+ContextPilot is a small web API that answers questions about a folder of documents. It sends the documents and the
+question to a language model that runs on your own computer with Ollama.
 
-- Load your own documentation, FAQs, terms and conditions, or any text/markdown files
-- Create an intelligent chatbot that answers questions based on your content
-- Provide context-aware responses using the GitHub Copilot SDK
+## Which files are read?
 
-## How to Use
+All `.md` and `.txt` files in the `Context` folder and its subfolders. They are read once, with the first question.
+Restart the application after you change them.
 
-1. **Replace this file** with your own content in the `Context/` directory
-2. **Add multiple files** - the agent will load all `.md` and `.txt` files recursively
-3. **Start the API** and begin asking questions
-4. **Get intelligent responses** based on your custom context
+## Where do the documents go?
 
-## Features
-
-- **Clean Architecture**: Separation of concerns with Core, Infrastructure, and API layers
-- **Structured Logging**: Uses Serilog with correlation IDs
-- **Content Filtering**: Safety checks to prevent sensitive information leakage
-- **Configuration**: Easy to configure through appsettings.json
-- **Extensible**: Add your own processors and filters
-
-## Example Questions
-
-When you have your own content loaded, you can ask questions like:
-- "What are the main features?"
-- "How do I get started?"
-- "What are the terms and conditions?"
-- "Can you summarize the key points?"
-
-Replace this example content with your own documentation to create a custom knowledge base!
+Only to the Ollama server in the settings. By default it runs on the same computer.

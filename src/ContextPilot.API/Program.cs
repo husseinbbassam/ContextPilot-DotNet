@@ -2,93 +2,57 @@ using ContextPilot.API.Middleware;
 using ContextPilot.Core.Configuration;
 using ContextPilot.Core.Interfaces;
 using ContextPilot.Infrastructure.Services;
+using Microsoft.Extensions.Options;
 using Serilog;
-using Serilog.Events;
 
-// Configure Serilog
-Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Information()
-    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-    .MinimumLevel.Override("System", LogEventLevel.Warning)
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSerilog((_, logger) => logger
+    .ReadFrom.Configuration(builder.Configuration)
     .Enrich.FromLogContext()
-    .Enrich.WithProperty("Application", "ContextPilot")
-    .WriteTo.Console(
-        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}")
-    .CreateLogger();
+    .WriteTo.Console(outputTemplate:
+        "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {CorrelationId}{NewLine}{Exception}"));
 
-try
+builder.Services.Configure<AgentOptions>(builder.Configuration.GetSection(AgentOptions.SectionName));
+builder.Services.Configure<OllamaOptions>(builder.Configuration.GetSection(OllamaOptions.SectionName));
+builder.Services.Configure<ContextOptions>(builder.Configuration.GetSection(ContextOptions.SectionName));
+builder.Services.PostConfigure<ContextOptions>(options => options.ContextDirectory =
+    Path.GetFullPath(options.ContextDirectory, builder.Environment.ContentRootPath));
+
+builder.Services.AddSingleton<IContextProcessor, FileSystemContextProcessor>();
+builder.Services.AddSingleton<IContextService, ContextService>();
+builder.Services.AddSingleton<IContentFilter, ContentFilter>();
+builder.Services.AddHttpClient<IChatModel, OllamaChatModel>((services, client) =>
 {
-    Log.Information("Starting ContextPilot API");
+    var ollama = services.GetRequiredService<IOptions<OllamaOptions>>().Value;
+    client.BaseAddress = new Uri(ollama.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(ollama.TimeoutSeconds);
+});
 
-    var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
+builder.Services.AddSwaggerGen();
 
-    // Configure Serilog
-    builder.Host.UseSerilog();
+var app = builder.Build();
 
-    // Configure Options Pattern
-    builder.Services.Configure<ContextOptions>(
-        builder.Configuration.GetSection(ContextOptions.SectionName));
-    builder.Services.Configure<CopilotAgentOptions>(
-        builder.Configuration.GetSection(CopilotAgentOptions.SectionName));
-
-    // Register services
-    builder.Services.AddSingleton<IContextProcessor, FileSystemContextProcessor>();
-    builder.Services.AddSingleton<IContextService, ContextService>();
-    builder.Services.AddSingleton<IContentFilter, ContentFilter>();
-
-    // Add controllers
-    builder.Services.AddControllers();
-
-    // Add OpenAPI/Swagger
-    builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddSwaggerGen();
-
-    // Add CORS
-    builder.Services.AddCors(options =>
-    {
-        options.AddDefaultPolicy(policy =>
-        {
-            policy.AllowAnyOrigin()
-                  .AllowAnyMethod()
-                  .AllowAnyHeader();
-        });
-    });
-
-    var app = builder.Build();
-
-    // Configure middleware pipeline
-    app.UseMiddleware<CorrelationIdMiddleware>();
-    app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
-
-    // Configure the HTTP request pipeline
-    if (app.Environment.IsDevelopment())
-    {
-        app.UseSwagger();
-        app.UseSwaggerUI();
-    }
-
-    app.UseHttpsRedirection();
-    app.UseCors();
-    app.UseAuthorization();
-    app.MapControllers();
-
-    // Health check endpoint
-    app.MapGet("/health", () => Results.Ok(new
-    {
-        status = "healthy",
-        timestamp = DateTime.UtcNow,
-        service = "ContextPilot API"
-    }))
-    .WithName("HealthCheck");
-
-    Log.Information("ContextPilot API started successfully");
-    app.Run();
-}
-catch (Exception ex)
+// Without this check the assistant would start and answer without knowing any document
+var documents = app.Services.GetRequiredService<IOptions<ContextOptions>>().Value.ContextDirectory;
+if (!Directory.Exists(documents))
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    throw new InvalidOperationException($"The document folder '{documents}' does not exist. Set Context:ContextDirectory.");
 }
-finally
+
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+
+if (app.Environment.IsDevelopment())
 {
-    Log.CloseAndFlush();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
+
+app.MapControllers();
+
+// Says that the API runs. It does not check the model
+app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+
+app.Run();
